@@ -1,0 +1,50 @@
+# ISSUES FOUND (code unchanged, see fixes below):
+#
+# 1. image: postgres:latest
+#    Works, but "latest" is unpinned and can silently change/break later.
+#    Fix: pin a version, e.g. "postgres:16".
+#
+# 2. ports:
+#      - 5432
+#    This only maps to a random host port, not your local 5432.
+#    Fix: use "5432:5432" (host:container) so it's reachable at localhost:5432.
+#
+# 3. container_name: banking_db
+#    container_name just names the Docker container — it is NOT the database name.
+#    Your actual Postgres database will still be named "postgres" by default.
+#    Fix: keep container_name (e.g. "postgres_container") if you want it,
+#    but set the DB name separately via POSTGRES_DB=banking_db (see #5).
+#
+# 4. user: hypnodox
+#    "user" at this level sets the OS/container process user, NOT the Postgres
+#    DB username. It has nothing to do with database auth.
+#    Fix: remove this line and set POSTGRES_USER instead (see #5).
+#
+# 5. password : AnkaraJAVA@786
+#    "password" is not a valid docker-compose/Postgres image key at all — it is
+#    silently ignored, so no credentials are actually being set.
+#    Fix: there is no top-level "password" key. Postgres credentials must be
+#    passed as environment variables, all nested under an "environment:" block:
+#
+#      environment:
+#        POSTGRES_DB: banking_db
+#        POSTGRES_USER: hypnodox
+#        POSTGRES_PASSWORD: AnkaraJAVA@786
+#
+# 6. No "environment:" section exists at all currently — that's the root cause
+#    of #4 and #5: there's nowhere for POSTGRES_DB/USER/PASSWORD to live.
+#
+# All issues above are now fixed.
+
+services:
+  postgres:
+    image: postgres:16
+    ports:
+      - 5433:5432
+    container_name: postgres_container
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+
+
